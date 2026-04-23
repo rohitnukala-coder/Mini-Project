@@ -1,0 +1,242 @@
+#include <stdio.h>
+#include <string.h>
+#include <time.h>
+
+int main() 
+{
+    int book_id[10];
+    char book_name[10][50];
+    int book_quantity[10];
+    float book_price[10];
+    int choice;
+    int count = 0;
+
+    int issued_book_id[10];
+    time_t issued_time[10];
+    int issued_count = 0;
+
+    while (1)
+    {
+        printf("\n------LIBRARY MANAGEMENT SYSTEM------\n\n");
+        printf("1. Add Book\n");
+        printf("2. Display Books\n");
+        printf("3. Search Books\n");
+        printf("4. Issue Book\n");
+        printf("5. Return Book\n");
+        printf("6. Exit\n\n");
+        printf("Enter your choice: ");
+        scanf("%d", &choice);
+
+        // Add books
+        if (choice == 1)
+        {    
+            int new_id, new_qty;
+            char new_name[50];
+            float new_price;
+            int found = 0;
+
+            printf("\nAdding a Book\n--------------------\n");
+            printf("Enter BookID : ");
+            scanf("%d", &new_id);
+
+            printf("Enter Book name : ");
+            scanf(" %[^\n]", new_name);
+
+            printf("Enter qty: ");
+            scanf("%d", &new_qty);
+
+            printf("Enter price: ");
+            scanf("%f", &new_price);
+
+            // Check if book already exists
+            for (int i = 0; i < count; i++)
+            {
+                if (book_id[i] == new_id)
+                {
+                    book_quantity[i] += new_qty;
+                    printf("\nBook already exists!\n");
+                    printf("%d more copies of %s added successfully!!\n", new_qty, book_name[i]);
+                    printf("Number of %s books available now are :- %d\n",
+                           book_name[i], book_quantity[i]);
+                    found = 1;
+                    break;
+                }
+            }
+
+            // If book does not exist, add new entry
+            if (!found)
+            {
+                if (count < 10)
+                {
+                    book_id[count] = new_id;
+                    strcpy(book_name[count], new_name);
+                    book_quantity[count] = new_qty;
+                    book_price[count] = new_price;
+
+                    printf("\n%d copies of %s were added successfully!!\n\n",
+                           book_quantity[count], book_name[count]);
+                    printf("Number of %s books available now are :- %d\n",
+                           book_name[count], book_quantity[count]);
+
+                    count++;
+                }
+                else
+                {
+                    printf("\nLibrary is full! Cannot add more books.\n");
+                }
+            }
+        }
+
+        // Display books
+        if (choice == 2)
+        {
+            printf("\n%-5s %-20s %-5s %-10s\n", "ID", "Name", "Qty", "Price");
+            printf("---------------------------------------------\n");
+
+            for (int i = 0; i < count; i++)
+            {
+                printf("%-5d %-20s %-5d $%-10.2f\n",
+                       book_id[i], book_name[i], book_quantity[i], book_price[i]);
+            }
+        }
+
+        // Search book
+        if (choice == 3)
+        {
+            int ids;
+            int found = 0;
+
+            printf("\nEnter the ID of the Book: ");
+            scanf("%d", &ids);
+
+            for (int i = 0; i < count; i++)
+            {
+                if (book_id[i] == ids)
+                {
+                    printf("\nBOOK FOUND!\n");
+                    printf("ID: %d\n", book_id[i]);
+                    printf("Name: %s\n", book_name[i]);
+                    printf("Qty: %d\n", book_quantity[i]);
+                    printf("Price: $%.2f\n", book_price[i]);
+                    found = 1;
+                    break;
+                }
+            }
+
+            if (!found)
+            {
+                printf("\nBook not found!\n");
+            }
+        }
+
+        // Issue the book
+        if (choice == 4)
+        {
+            int id;
+            int found = 0;
+
+            printf("\nEnter the book id you want to issue : ");
+            scanf("%d", &id);
+
+            // Check if this book was returned within 24 hours
+            int too_soon = 0;
+            for (int i = 0; i < issued_count; i++)
+            {
+                if (issued_book_id[i] == id)
+                {
+                    time_t now = time(NULL);
+                    double seconds = difftime(now, issued_time[i]);
+                    if (seconds < 86400)
+                    {
+                        int hours_left = (int)((86400 - seconds) / 3600);
+                        int minutes_left = (int)(((86400 - seconds) - hours_left * 3600) / 60);
+                        printf("Cannot issue this book! It was returned recently.\n");
+                        printf("Please wait %d hour(s) and %d minute(s) before issuing again.\n", hours_left, minutes_left);
+                        too_soon = 1;
+                    }
+                    break;
+                }
+            }
+
+            if (!too_soon)
+            {
+                for (int i = 0; i < count; i++)
+                {
+                    if (book_id[i] == id)
+                    {
+                        found = 1;
+                        if (book_quantity[i] > 0)
+                        {
+                            book_quantity[i]--;
+                            printf("Book issued !!\n");
+                        }
+                        else
+                        {
+                            printf("Book out of stock!\n");
+                        }
+                        break;
+                    }
+                }
+
+                if (!found)
+                {
+                    printf("Enter Valid BookID!\n");
+                }
+            }
+        }
+
+        // Return book
+        if (choice == 5)
+        {
+            int id;
+            int found = 0;
+
+            printf("\nEnter the Book id : ");
+            scanf("%d", &id);
+
+            for (int i = 0; i < count; i++)
+            {
+                if (book_id[i] == id)
+                {
+                    book_quantity[i]++;
+                    printf("Book Returned !!\n");
+                    found = 1;
+
+                    // Save the return time for this book
+                    int already_in_list = 0;
+                    for (int j = 0; j < issued_count; j++)
+                    {
+                        if (issued_book_id[j] == id)
+                        {
+                            issued_time[j] = time(NULL);
+                            already_in_list = 1;
+                            break;
+                        }
+                    }
+                    if (!already_in_list && issued_count < 10)
+                    {
+                        issued_book_id[issued_count] = id;
+                        issued_time[issued_count] = time(NULL);
+                        issued_count++;
+                    }
+
+                    break;
+                }
+            }
+
+            if (!found)
+            {
+                printf("Enter Valid BookID!\n");
+            }
+        }
+
+        // Exit
+        if (choice == 6)
+        {
+            break;
+        }
+    }
+
+    return 0;
+}
+```
